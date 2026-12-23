@@ -5,26 +5,13 @@
 
 #include "position.h"
 
-enum PieceType {
-    whitePawn,
-    whiteKnight,
-    whiteBishop,
-    whiteRook,
-    whiteQueen,
-    whiteKing,
-    blackPawn,
-    blackKnight,
-    blackBishop,
-    blackRook,
-    blackQueen,
-    blackKing
-};
-
 /*
  * @brief Default constructor. Sets up initial chessboard position.
  */
 
 Position::Position() {
+    m_whiteToMove = true;
+
     // white init
     m_bitboard[PieceType::whitePawn] = 0x000000000000FF00ULL;
     m_bitboard[PieceType::whiteKnight] = 0x0000000000000042ULL;
@@ -61,7 +48,7 @@ Position::Position() {
  * @param bitboard Represents the board as an array of 12 bitboards, one for each piece type and color.
  */
 
-Position::Position(const std::uint64_t (&bitboard)[12]) {
+Position::Position(const std::uint64_t (&bitboard)[12], const bool &whiteToMove) {
     std::copy(std::begin(bitboard), std::end(bitboard), m_bitboard);
 
     m_whiteBitboard =
@@ -70,4 +57,7 @@ Position::Position(const std::uint64_t (&bitboard)[12]) {
     m_blackBitboard =
         std::accumulate(m_bitboard + PieceType::blackPawn, m_bitboard + PieceType::blackKing, std::uint64_t{0},
                         [](std::uint64_t initial, std::uint64_t piece) { return initial | piece; });
+
+    m_jointBitboard = m_whiteBitboard | m_blackBitboard;
+    m_whiteToMove = whiteToMove;
 }

@@ -15,32 +15,121 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
         // north moves
         for (auto i{1}; rookPosition + i * 8 < 64; ++i) {
             std::uint64_t mask = 0x1ULL << (rookPosition + i * 8);
-            // printf("%lu", mask);
 
             if (position.m_jointBitboard & mask) {
                 // if a square is occupied 
-                // printf("HERE");
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
                 }
-
-                if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
+
+                std::uint16_t move = (rookPosition + i * 8) << 6;
+                move |= rookPosition;
+                generatedMoves.push_back(move);
+
+                break;
             }
 
             std::uint16_t move = (rookPosition + i * 8) << 6;
             move |= rookPosition;
             
             generatedMoves.push_back(move);
-            // std::cout << "START " <<  static_cast<int>(rookPosition) << " " << static_cast<int>((rookPosition + i * 8)) << " " << generatedMoves[0] << " " << generatedMoves.size() << std::endl;
         }
-        break;
+
+        // east moves
+        for (auto i{1}; (rookPosition + i) % 8 != 0; ++i) {
+            std::uint64_t mask = 0x1ULL << (rookPosition + i);
+
+            if (position.m_jointBitboard & mask) {
+                // if a square is occupied 
+
+                if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
+                    // if white's turn and its piece occupies the square
+                    break;
+                }
+                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                    // if black's turn and its piece occupies the square
+                    break;
+                }
+
+                std::uint16_t move = (rookPosition + i) << 6;
+                move |= rookPosition;
+                generatedMoves.push_back(move);
+
+                break;
+            }
+
+            std::uint16_t move = (rookPosition + i) << 6;
+            move |= rookPosition;
+            
+            generatedMoves.push_back(move);
+        }
+
+        // south moves
+        for (auto i{1}; rookPosition - i * 8 > 0; ++i) {
+            std::uint64_t mask = 0x1ULL << (rookPosition - i * 8);
+
+            if (position.m_jointBitboard & mask) {
+                // if a square is occupied 
+
+                if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
+                    // if white's turn and its piece occupies the square
+                    break;
+                }
+                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                    // if black's turn and its piece occupies the square
+                    break;
+                }
+
+                std::uint16_t move = (rookPosition - i * 8) << 6;
+                move |= rookPosition;
+                generatedMoves.push_back(move);
+
+                break;
+            }
+
+            std::uint16_t move = (rookPosition - i * 8) << 6;
+            move |= rookPosition;
+            
+            generatedMoves.push_back(move);
+        }
+
+        // west moves
+        for (auto i{1}; (rookPosition - i) % 8 != 7; ++i) {
+            std::uint64_t mask = 0x1ULL << (rookPosition - i);
+
+            if (position.m_jointBitboard & mask) {
+                // if a square is occupied 
+
+                if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
+                    // if white's turn and its piece occupies the square
+                    break;
+                }
+                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                    // if black's turn and its piece occupies the square
+                    break;
+                }
+
+                std::uint16_t move = (rookPosition - i) << 6;
+                move |= rookPosition;
+                generatedMoves.push_back(move);
+
+                break;
+            }
+
+            std::uint16_t move = (rookPosition - i) << 6;
+            move |= rookPosition;
+            
+            generatedMoves.push_back(move);
+        }
+
+        rookBitboard ^= 0x1ULL << rookPosition;
     }
-    
 
     return generatedMoves;
 };

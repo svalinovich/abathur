@@ -57,7 +57,6 @@ void Move::makeMove(Position &position, const std::uint16_t move) {
     // unpacking commands from move
     std::uint8_t from{static_cast<std::uint8_t>(move & 0x003FULL)};
     std::uint8_t to{static_cast<std::uint8_t>((move >> 6) & 0x003FULL)};
-    std::cout << static_cast<int>(from) << " and " << static_cast<int>(to) << "\n";
     // TODO: std::uint8_t flags{static_cast<std::uint8_t>((move & 0xF000) >> 12)};
 
     std::uint64_t fromMask{0x1ULL << from};
@@ -67,15 +66,16 @@ void Move::makeMove(Position &position, const std::uint16_t move) {
         if (pieces & toMask) {
             // delete piece if captured
             pieces &= ~toMask;
-            position.m_whiteBitboard &= pieces;
-            position.m_blackBitboard &= pieces;
+            position.m_whiteBitboard &= ~toMask;
+            position.m_blackBitboard &= ~toMask;
         }
 
         if (pieces & fromMask) {
             // deletes piece on position "from", and adds on position "to"
             pieces ^= fromMask | toMask;
-            position.m_whiteBitboard ^= pieces;
-            position.m_blackBitboard ^= pieces;
+
+            (position.m_whiteToMove ? position.m_whiteBitboard : position.m_blackBitboard) ^= fromMask;
+            (position.m_whiteToMove ? position.m_blackBitboard : position.m_whiteBitboard) ^= toMask;
         }
     }
 

@@ -11,16 +11,8 @@ int main() {
     Board board;
     board.printBoard();
 
-    Move::makeMove(board.m_currentPosition, Move::convertMove("e2e4"));
-    std::cout << "\n";
-    board.printBoard();
-    Move::makeMove(board.m_currentPosition, Move::convertMove("d7d5"));
-    std::cout << "\n";
-    board.printBoard();
-    Move::makeMove(board.m_currentPosition, Move::convertMove("a2c3"));
-    std::cout << "\n";
-    board.printBoard();
-    Move::makeMove(board.m_currentPosition, Move::convertMove("c3a5"));
+    Move::makeMove(board.m_currentPosition, Move::convertMove("a1c4"));
+    Move::makeMove(board.m_currentPosition, Move::convertMove("h1f5"));
     std::cout << "\n";
     board.printBoard();
     MoveGeneration::generateRookMoves(board.m_currentPosition);

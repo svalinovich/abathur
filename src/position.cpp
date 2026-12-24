@@ -21,7 +21,7 @@ Position::Position() {
     m_bitboard[PieceType::whiteKing] = 0x0000000000000010ULL;
 
     m_whiteBitboard =
-        std::accumulate(m_bitboard + PieceType::whitePawn, m_bitboard + PieceType::whiteKing, std::uint64_t{0},
+        std::accumulate(m_bitboard + PieceType::whitePawn, m_bitboard + PieceType::whiteKing + 1, std::uint64_t{0},
                         [](std::uint64_t initial, std::uint64_t piece) { return initial | piece; });
 
     // black init
@@ -33,7 +33,7 @@ Position::Position() {
     m_bitboard[PieceType::blackKing] = 0x1000000000000000ULL;
 
     m_blackBitboard =
-        std::accumulate(m_bitboard + PieceType::blackPawn, m_bitboard + PieceType::blackKing, std::uint64_t{0},
+        std::accumulate(m_bitboard + PieceType::blackPawn, m_bitboard + PieceType::blackKing + 1, std::uint64_t{0},
                         [](std::uint64_t initial, std::uint64_t piece) { return initial | piece; });
 
     std::cout << "Initial position loaded." << "\n";

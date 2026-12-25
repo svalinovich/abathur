@@ -1,8 +1,50 @@
 #include "movegen.h"
 #include <iostream>
 
+namespace
+{
+    constexpr std::uint64_t NOT_AB_FILE = 0xfcfcfcfcfcfcfcfcULL;
+    constexpr std::uint64_t NOT_GH_FILE = 0x3f3f3f3f3f3f3f3fULL;
+    constexpr std::uint64_t KNIGHT_ATTACKS = 0x0000000A1100110AULL; 
+    // knight attacks mask around square 18 because it's the first square for all attacks
+} // namespace
+
+
 // std::vector<std::uint16_t> MoveGeneration::generatePawnMoves(const Position &position);
-// std::vector<std::uint16_t> MoveGeneration::generateKnightMoves(const Position &position);
+
+std::vector<std::uint16_t> MoveGeneration::generateKnightMoves(const Position &position) {
+    std::vector<std::uint16_t> generatedMoves{};
+    std::uint64_t knightBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKnight] : position.m_bitboard[PieceType::blackKnight];
+
+    while (knightBitboard)
+    {
+        std::uint16_t knightPosition{static_cast<std::uint8_t>(std::countr_zero(knightBitboard))};
+        std::uint64_t attacks = knightPosition > 18 ? (KNIGHT_ATTACKS << knightPosition - 18) : (KNIGHT_ATTACKS >> 18 - knightPosition);
+        int file = knightPosition % 8;
+
+        // preventing wrapping across files when shifting knight attacks mask
+        if (file < 2) {
+            attacks &= NOT_GH_FILE;
+        }
+        else if (file > 5) {
+            attacks &= NOT_AB_FILE;
+        }
+        
+        while (attacks)
+        {
+            std::uint16_t attackPosition{static_cast<std::uint8_t>(std::countr_zero(attacks))};
+            attackPosition <<= 6;
+            attackPosition |= knightPosition;
+            generatedMoves.push_back(attackPosition);
+
+            attacks ^= 0x1ULL << attackPosition;
+        }
+        
+        knightBitboard ^= 0x1ULL << knightPosition;
+    }
+
+    return generatedMoves;
+}
 
 std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};

@@ -3,8 +3,8 @@
 
 namespace
 {
-    constexpr std::uint64_t NOT_AB_FILE = 0xfcfcfcfcfcfcfcfcULL;
-    constexpr std::uint64_t NOT_GH_FILE = 0x3f3f3f3f3f3f3f3fULL;
+    constexpr std::uint64_t NOT_AB_FILE = 0xFCFCFCFCFCFCFCFCULL;
+    constexpr std::uint64_t NOT_GH_FILE = 0x3F3F3F3F3F3F3F3FULL;
     constexpr std::uint64_t KNIGHT_ATTACKS = 0x0000000A1100110AULL; 
     // knight attacks mask around square 18 because it's the first square for all attacks
 } // namespace

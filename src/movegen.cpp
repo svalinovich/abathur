@@ -3,10 +3,13 @@
 
 namespace
 {
+    // knight attacks mask around square 18 because it's the first square for all attacks
     constexpr std::uint64_t NOT_AB_FILE = 0xFCFCFCFCFCFCFCFCULL;
     constexpr std::uint64_t NOT_GH_FILE = 0x3F3F3F3F3F3F3F3FULL;
     constexpr std::uint64_t KNIGHT_ATTACKS = 0x0000000A1100110AULL; 
-    // knight attacks mask around square 18 because it's the first square for all attacks
+
+    // king moves mask centered around square 9, castling not included
+    constexpr std::uint64_t KING_MOVES_MASK = 0x0000000000070507ULL;
 } // namespace
 
 
@@ -14,7 +17,7 @@ namespace
 
 std::vector<std::uint16_t> MoveGeneration::generateKnightMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
-    std::uint64_t knightBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKnight] : position.m_bitboard[PieceType::blackKnight];
+    std::uint64_t knightBitboard = {position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKnight] : position.m_bitboard[PieceType::blackKnight]};
 
     while (knightBitboard)
     {
@@ -556,10 +559,22 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
     return generatedMoves;
 }
 
-// std::vector<std::uint16_t> MoveGeneration::generateKingMoves(const Position &position) {
-//     std::vector<std::uint16_t> generatedMoves{};
+std::vector<std::uint16_t> MoveGeneration::generateKingMoves(const Position &position) {
+    std::vector<std::uint16_t> generatedMoves{};
+    std::uint64_t kingBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKing] : position.m_bitboard[PieceType::blackKing];
+    std::uint16_t kingPosition{static_cast<std::uint8_t>(std::countr_zero(kingBitboard))};
+    std::uint64_t moves = kingPosition > 9 ? (KING_MOVES_MASK >> kingPosition - 9) : (KING_MOVES_MASK << 9 - kingPosition);
+    moves &= position.m_whiteToMove ? ~position.m_whiteBitboard : ~position.m_blackBitboard; // clearing friendly-fire moves
 
+    while (moves)
+    {
+        std::uint16_t move{static_cast<std::uint8_t>(std::countr_zero(kingBitboard))};
+        move <<= 6;
+        move |= kingBitboard;
+        generatedMoves.push_back(move);
 
+        moves ^= 0x1ULL << move;
+    }
 
-//     return generatedMoves;
-// };
+    return generatedMoves;
+};

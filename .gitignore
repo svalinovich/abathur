@@ -25,3 +25,7 @@ gdb_history
 
 # Temporary files
 *.tmp
+
+# Doxygen
+docs/
+Doxyfile

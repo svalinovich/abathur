@@ -2,7 +2,7 @@
 #include "position.h"
 #include <iostream>
 
-/*
+/**
  * @brief Converts a string representation of a move to a 16-bit move.
  *
  * @details In order to be UCI compliant, input must be parsed to be used by the engine efficiently.
@@ -19,7 +19,7 @@
  * promotion: 00 - knight, 01 - bishop, 10 - rook, 11 - queen
  */
 
-std::uint16_t Move::convertMove(const std::string_view stringInput) {
+std::uint16_t Move::stringToMove(const std::string_view &stringInput) {
     std::string_view source{stringInput.substr(0, 2)};
     std::string_view destination{stringInput.substr(2, 2)};
     std::uint16_t convertedMove{0};
@@ -38,7 +38,26 @@ std::uint16_t Move::convertMove(const std::string_view stringInput) {
     return convertedMove;
 }
 
-/*
+/**
+ * @brief Inverse of Move::stringToMove.
+ *
+ * @param move Move to be converted to string.
+ * @return std::string_view
+ */
+
+std::string_view Move::moveToString(const std::uint16_t &move) {
+    std::uint8_t source{static_cast<uint8_t>(move & 0x003FULL)};
+    std::uint8_t destination{static_cast<uint8_t>(move & 0x0FC0ULL)};
+
+    std::string convertedSource{static_cast<std::string>("a" + (source % 8)) +
+                                static_cast<std::string>("0" + (source / 8))};
+    std::string convertedDestination{static_cast<std::string>("a" + (destination % 8)) +
+                                     static_cast<std::string>("0" + (destination / 8))};
+
+    return convertedSource + convertedDestination;
+}
+
+/**
  * @brief Makes a move.
  *
  * @details Makes a chess move by detecting which bitboard contains a piece. The encoded move is
@@ -80,10 +99,10 @@ void Move::makeMove(Position &position, const std::uint16_t move) {
     }
 
     position.m_jointBitboard = position.m_whiteBitboard | position.m_blackBitboard;
-    position.m_whiteToMove = !position.m_whiteToMove;
+    // position.m_whiteToMove = !position.m_whiteToMove;
 }
 
-/*
+/**
  * @brief Generates all moves.
  *
  * @param piece selected piece to have all moves generated for.

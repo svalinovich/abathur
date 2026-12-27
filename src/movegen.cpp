@@ -1,48 +1,44 @@
 #include "movegen.h"
 #include <iostream>
 
-namespace
-{
-    // knight attacks mask around square 18 because it's the first square for all attacks
-    constexpr std::uint64_t NOT_AB_FILE = 0xFCFCFCFCFCFCFCFCULL;
-    constexpr std::uint64_t NOT_GH_FILE = 0x3F3F3F3F3F3F3F3FULL;
-    constexpr std::uint64_t KNIGHT_ATTACKS = 0x0000000A1100110AULL; 
+namespace {
+// knight attacks mask around square 18 because it's the first square for all attacks
+constexpr std::uint64_t NOT_AB_FILE = 0xFCFCFCFCFCFCFCFCULL;
+constexpr std::uint64_t NOT_GH_FILE = 0x3F3F3F3F3F3F3F3FULL;
+constexpr std::uint64_t KNIGHT_ATTACKS = 0x0000000A1100110AULL;
 
-    // king moves mask centered around square 9, castling not included
-    constexpr std::uint64_t KING_MOVES_MASK = 0x0000000000070507ULL;
+// king moves mask centered around square 9, castling not included
+constexpr std::uint64_t KING_MOVES_MASK = 0x0000000000070507ULL;
 } // namespace
-
 
 // std::vector<std::uint16_t> MoveGeneration::generatePawnMoves(const Position &position);
 
 std::vector<std::uint16_t> MoveGeneration::generateKnightMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
-    std::uint64_t knightBitboard = {position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKnight] : position.m_bitboard[PieceType::blackKnight]};
+    std::uint64_t knightBitboard = {position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKnight]
+                                                           : position.m_bitboard[PieceType::blackKnight]};
 
-    while (knightBitboard)
-    {
+    while (knightBitboard) {
         std::uint16_t knightPosition{static_cast<std::uint8_t>(std::countr_zero(knightBitboard))};
-        std::uint64_t attacks = knightPosition > 18 ? (KNIGHT_ATTACKS << knightPosition - 18) : (KNIGHT_ATTACKS >> 18 - knightPosition);
+        std::uint64_t attacks =
+            knightPosition > 18 ? (KNIGHT_ATTACKS << (knightPosition - 18)) : (KNIGHT_ATTACKS >> (18 - knightPosition));
         int file = knightPosition % 8;
 
         // preventing wrapping across files when shifting knight attacks mask
         if (file < 2) {
             attacks &= NOT_GH_FILE;
-        }
-        else if (file > 5) {
+        } else if (file > 5) {
             attacks &= NOT_AB_FILE;
         }
-        
-        while (attacks)
-        {
+
+        while (attacks) {
             std::uint16_t attackPosition{static_cast<std::uint8_t>(std::countr_zero(attacks))};
+            attacks ^= 0x1ULL << attackPosition;
             attackPosition <<= 6;
             attackPosition |= knightPosition;
             generatedMoves.push_back(attackPosition);
-
-            attacks ^= 0x1ULL << attackPosition;
         }
-        
+
         knightBitboard ^= 0x1ULL << knightPosition;
     }
 
@@ -51,7 +47,8 @@ std::vector<std::uint16_t> MoveGeneration::generateKnightMoves(const Position &p
 
 std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
-    std::uint64_t bishopBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteBishop] : position.m_bitboard[PieceType::blackBishop];
+    std::uint64_t bishopBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteBishop]
+                                                          : position.m_bitboard[PieceType::blackBishop];
 
     while (bishopBitboard) {
         std::uint16_t bishopPosition{static_cast<std::uint8_t>(std::countr_zero(bishopBitboard))};
@@ -59,17 +56,16 @@ std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &p
         int rank = bishopPosition / 8;
 
         // northeast moves
-        for (auto i{1}; std::min(7 - rank , 7 - file); ++i) {
+        for (auto i{1}; std::min(7 - rank, 7 - file); ++i) {
             std::uint64_t mask = 0x1ULL << (bishopPosition + i * 9);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -83,22 +79,21 @@ std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &p
 
             std::uint16_t move = (bishopPosition + i * 9) << 6;
             move |= bishopPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
         // southeast moves
-        for (auto i{1}; i < std::min(rank , 7 - file); ++i) {
+        for (auto i{1}; i < std::min(rank, 7 - file); ++i) {
             std::uint64_t mask = 0x1ULL << (bishopPosition - i * 7);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -112,7 +107,7 @@ std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &p
 
             std::uint16_t move = (bishopPosition - i * 7) << 6;
             move |= bishopPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -121,13 +116,12 @@ std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &p
             std::uint64_t mask = 0x1ULL << (bishopPosition - i * 9);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -141,7 +135,7 @@ std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &p
 
             std::uint16_t move = (bishopPosition - i * 9) << 6;
             move |= bishopPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -150,13 +144,12 @@ std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &p
             std::uint64_t mask = 0x1ULL << (bishopPosition + i * 7);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -170,7 +163,7 @@ std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &p
 
             std::uint16_t move = (bishopPosition + i * 7) << 6;
             move |= bishopPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -182,7 +175,8 @@ std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &p
 
 std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
-    std::uint64_t rookBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteRook] : position.m_bitboard[PieceType::blackRook];
+    std::uint64_t rookBitboard =
+        position.m_whiteToMove ? position.m_bitboard[PieceType::whiteRook] : position.m_bitboard[PieceType::blackRook];
 
     while (rookBitboard) {
         std::uint16_t rookPosition{static_cast<std::uint8_t>(std::countr_zero(rookBitboard))};
@@ -192,13 +186,12 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
             std::uint64_t mask = 0x1ULL << (rookPosition + i * 8);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -212,7 +205,7 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
 
             std::uint16_t move = (rookPosition + i * 8) << 6;
             move |= rookPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -221,13 +214,12 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
             std::uint64_t mask = 0x1ULL << (rookPosition + i);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -241,7 +233,7 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
 
             std::uint16_t move = (rookPosition + i) << 6;
             move |= rookPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -250,13 +242,12 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
             std::uint64_t mask = 0x1ULL << (rookPosition - i * 8);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -270,7 +261,7 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
 
             std::uint16_t move = (rookPosition - i * 8) << 6;
             move |= rookPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -279,13 +270,12 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
             std::uint64_t mask = 0x1ULL << (rookPosition - i);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -299,7 +289,7 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
 
             std::uint16_t move = (rookPosition - i) << 6;
             move |= rookPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -311,12 +301,12 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
     return generatedMoves;
 };
 
-std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &position){
+std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
-    std::uint64_t queenBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteQueen] : position.m_bitboard[PieceType::blackQueen];
+    std::uint64_t queenBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteQueen]
+                                                         : position.m_bitboard[PieceType::blackQueen];
 
-    while (queenBitboard)
-    {
+    while (queenBitboard) {
         std::uint16_t queenPosition{static_cast<std::uint8_t>(std::countr_zero(queenBitboard))};
         int file = queenPosition % 8;
         int rank = queenPosition / 8;
@@ -326,13 +316,12 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
             std::uint64_t mask = 0x1ULL << (queenPosition + i * 8);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -346,22 +335,21 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
 
             std::uint16_t move = (queenPosition + i * 8) << 6;
             move |= queenPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
         // northeast moves
-        for (auto i{1}; std::min(7 - rank , 7 - file); ++i) {
+        for (auto i{1}; std::min(7 - rank, 7 - file); ++i) {
             std::uint64_t mask = 0x1ULL << (queenPosition + i * 9);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -375,7 +363,7 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
 
             std::uint16_t move = (queenPosition + i * 9) << 6;
             move |= queenPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -384,13 +372,12 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
             std::uint64_t mask = 0x1ULL << (queenPosition + i);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -404,22 +391,21 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
 
             std::uint16_t move = (queenPosition + i) << 6;
             move |= queenPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
         // southeast moves
-        for (auto i{1}; i < std::min(rank , 7 - file); ++i) {
+        for (auto i{1}; i < std::min(rank, 7 - file); ++i) {
             std::uint64_t mask = 0x1ULL << (queenPosition - i * 7);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -433,7 +419,7 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
 
             std::uint16_t move = (queenPosition - i * 7) << 6;
             move |= queenPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -442,13 +428,12 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
             std::uint64_t mask = 0x1ULL << (queenPosition - i * 8);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -462,7 +447,7 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
 
             std::uint16_t move = (queenPosition - i * 8) << 6;
             move |= queenPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -471,13 +456,12 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
             std::uint64_t mask = 0x1ULL << (queenPosition - i * 9);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -491,7 +475,7 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
 
             std::uint16_t move = (queenPosition - i * 9) << 6;
             move |= queenPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -500,13 +484,12 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
             std::uint64_t mask = 0x1ULL << (queenPosition - i);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -520,7 +503,7 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
 
             std::uint16_t move = (queenPosition - i) << 6;
             move |= queenPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -529,13 +512,12 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
             std::uint64_t mask = 0x1ULL << (queenPosition + i * 7);
 
             if (position.m_jointBitboard & mask) {
-                // if a square is occupied 
+                // if a square is occupied
 
                 if (position.m_whiteToMove && (position.m_whiteBitboard & mask)) {
                     // if white's turn and its piece occupies the square
                     break;
-                }
-                else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
+                } else if (!position.m_whiteToMove && (position.m_blackBitboard & mask)) {
                     // if black's turn and its piece occupies the square
                     break;
                 }
@@ -549,7 +531,7 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
 
             std::uint16_t move = (queenPosition + i * 7) << 6;
             move |= queenPosition;
-            
+
             generatedMoves.push_back(move);
         }
 
@@ -559,16 +541,27 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
     return generatedMoves;
 }
 
+/**
+ * @brief Generates pseudolegal king moves.
+ *
+ * @details FIX THIS. NOT WORKING. CLIPPING ACROSS FILES.
+ *
+ * @param position Current position.
+ * @return std::vector<std::uint16_t> Vector of possible moves.
+ */
+
 std::vector<std::uint16_t> MoveGeneration::generateKingMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
-    std::uint64_t kingBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKing] : position.m_bitboard[PieceType::blackKing];
+    std::uint64_t kingBitboard =
+        position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKing] : position.m_bitboard[PieceType::blackKing];
     std::uint16_t kingPosition{static_cast<std::uint8_t>(std::countr_zero(kingBitboard))};
-    std::uint64_t moves = kingPosition > 9 ? (KING_MOVES_MASK >> kingPosition - 9) : (KING_MOVES_MASK << 9 - kingPosition);
-    moves &= position.m_whiteToMove ? ~position.m_whiteBitboard : ~position.m_blackBitboard; // clearing friendly-fire moves
+    std::uint64_t moves =
+        kingPosition > 9 ? (KING_MOVES_MASK >> (kingPosition - 9)) : (KING_MOVES_MASK << (9 - kingPosition));
+    moves &=
+        position.m_whiteToMove ? ~position.m_whiteBitboard : ~position.m_blackBitboard; // clearing friendly-fire moves
 
-    while (moves)
-    {
-        std::uint16_t move{static_cast<std::uint8_t>(std::countr_zero(kingBitboard))};
+    while (moves) {
+        std::uint16_t move{static_cast<std::uint8_t>(std::countr_zero(moves))};
         move <<= 6;
         move |= kingBitboard;
         generatedMoves.push_back(move);

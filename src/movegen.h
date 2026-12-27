@@ -2,11 +2,10 @@
 #define MOVEGEN
 
 #include "position.h"
-#include <vector>
 #include <cstdint>
+#include <vector>
 
-namespace MoveGeneration
-{
+namespace MoveGeneration {
 std::vector<std::uint16_t> generateWhitePawnMoves(const Position &position);
 std::vector<std::uint16_t> generateBlackPawnMoves(const Position &position);
 std::vector<std::uint16_t> generateKnightMoves(const Position &position);

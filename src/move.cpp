@@ -1,4 +1,5 @@
 #include "move.h"
+#include "movegen.h"
 #include "position.h"
 #include <iostream>
 
@@ -85,34 +86,18 @@ void Move::makeMove(Position &position, const std::uint16_t move) {
         if (pieces & toMask) {
             // delete piece if captured
             pieces &= ~toMask;
-            position.m_whiteBitboard &= ~toMask;
-            position.m_blackBitboard &= ~toMask;
+            (position.m_whiteToMove ? position.m_blackBitboard : position.m_whiteBitboard) &= ~toMask;
         }
 
         if (pieces & fromMask) {
             // deletes piece on position "from", and adds on position "to"
             pieces ^= fromMask | toMask;
-
-            (position.m_whiteToMove ? position.m_whiteBitboard : position.m_blackBitboard) ^= fromMask;
-            (position.m_whiteToMove ? position.m_blackBitboard : position.m_whiteBitboard) ^= toMask;
+            (position.m_whiteToMove ? position.m_whiteBitboard : position.m_blackBitboard) ^= fromMask | toMask;
         }
     }
 
     position.m_jointBitboard = position.m_whiteBitboard | position.m_blackBitboard;
     // position.m_whiteToMove = !position.m_whiteToMove;
-}
-
-/**
- * @brief Generates all moves.
- *
- * @param piece selected piece to have all moves generated for.
- */
-
-std::vector<std::uint16_t> Move::generateMoves([[maybe_unused]] const Position &position,
-                                               [[maybe_unused]] std::uint64_t piece) {
-    std::vector<std::uint16_t> generatedMoves{};
-
-    return generatedMoves;
 }
 
 bool Move::isLegal([[maybe_unused]] const Position &position, [[maybe_unused]] const std::uint16_t move) {

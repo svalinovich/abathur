@@ -5,14 +5,14 @@
 #include <cstdint>
 #include <vector>
 
-namespace MoveGeneration {
-std::vector<std::uint16_t> generateWhitePawnMoves(const Position &position);
-std::vector<std::uint16_t> generateBlackPawnMoves(const Position &position);
+namespace MoveGen {
+std::vector<std::uint16_t> generatePawnMoves(const Position &position);
 std::vector<std::uint16_t> generateKnightMoves(const Position &position);
 std::vector<std::uint16_t> generateBishopMoves(const Position &position);
 std::vector<std::uint16_t> generateRookMoves(const Position &position);
 std::vector<std::uint16_t> generateQueenMoves(const Position &position);
 std::vector<std::uint16_t> generateKingMoves(const Position &position);
-} // namespace MoveGeneration
+std::vector<std::uint16_t> generateAllMoves(const Position &position);
+} // namespace MoveGen
 
 #endif

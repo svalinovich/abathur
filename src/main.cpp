@@ -16,19 +16,13 @@ int main() {
         std::cin >> input;
 
         Move::makeMove(board.m_currentPosition, Move::stringToMove(input));
-        MoveGeneration::generateKnightMoves(board.m_currentPosition);
-        MoveGeneration::generateBishopMoves(board.m_currentPosition);
-        MoveGeneration::generateRookMoves(board.m_currentPosition);
-        MoveGeneration::generateQueenMoves(board.m_currentPosition);
-        MoveGeneration::generateKingMoves(board.m_currentPosition);
+        MoveGen::generateKnightMoves(board.m_currentPosition);
+        MoveGen::generateBishopMoves(board.m_currentPosition);
+        MoveGen::generateRookMoves(board.m_currentPosition);
+        MoveGen::generateQueenMoves(board.m_currentPosition);
+        MoveGen::generateKingMoves(board.m_currentPosition);
         board.printBoard();
     }
-
-    Move::makeMove(board.m_currentPosition, Move::stringToMove("a1c4"));
-    Move::makeMove(board.m_currentPosition, Move::stringToMove("h1f5"));
-    std::cout << "\n";
-    board.printBoard();
-    MoveGeneration::generateRookMoves(board.m_currentPosition);
 
     return 0;
 }

@@ -9,11 +9,13 @@ constexpr std::uint64_t KNIGHT_ATTACKS = 0x0000000A1100110AULL;
 
 // king moves mask centered around square 9, castling not included
 constexpr std::uint64_t KING_MOVES_MASK = 0x0000000000070507ULL;
+constexpr std::uint64_t NOT_A_FILE = 0xFEFEFEFEFEFEFEFEULL;
+constexpr std::uint64_t NOT_H_FILE = 0x7F7F7F7F7F7F7F7FULL;
 } // namespace
 
-// std::vector<std::uint16_t> MoveGeneration::generatePawnMoves(const Position &position);
+// std::vector<std::uint16_t> MoveGen::generatePawnMoves(const Position &position);
 
-std::vector<std::uint16_t> MoveGeneration::generateKnightMoves(const Position &position) {
+std::vector<std::uint16_t> MoveGen::generateKnightMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
     std::uint64_t knightBitboard = {position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKnight]
                                                            : position.m_bitboard[PieceType::blackKnight]};
@@ -45,7 +47,7 @@ std::vector<std::uint16_t> MoveGeneration::generateKnightMoves(const Position &p
     return generatedMoves;
 }
 
-std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &position) {
+std::vector<std::uint16_t> MoveGen::generateBishopMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
     std::uint64_t bishopBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteBishop]
                                                           : position.m_bitboard[PieceType::blackBishop];
@@ -173,7 +175,7 @@ std::vector<std::uint16_t> MoveGeneration::generateBishopMoves(const Position &p
     return generatedMoves;
 }
 
-std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &position) {
+std::vector<std::uint16_t> MoveGen::generateRookMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
     std::uint64_t rookBitboard =
         position.m_whiteToMove ? position.m_bitboard[PieceType::whiteRook] : position.m_bitboard[PieceType::blackRook];
@@ -301,7 +303,7 @@ std::vector<std::uint16_t> MoveGeneration::generateRookMoves(const Position &pos
     return generatedMoves;
 };
 
-std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &position) {
+std::vector<std::uint16_t> MoveGen::generateQueenMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
     std::uint64_t queenBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteQueen]
                                                          : position.m_bitboard[PieceType::blackQueen];
@@ -544,30 +546,63 @@ std::vector<std::uint16_t> MoveGeneration::generateQueenMoves(const Position &po
 /**
  * @brief Generates pseudolegal king moves.
  *
- * @details FIX THIS. NOT WORKING. CLIPPING ACROSS FILES.
+ * @details King move generation using a bitmask of all squares around the king. The first square where all 8 squares
+ * are theoretically available is square 9, so that is used for the mask. The mask is then centered around the king. If
+ * the king is on A or H files, file clipping is prevented using NOT_A_FILE or NOT_H_FILE.
+ *
+ * @todo Castling.
  *
  * @param position Current position.
  * @return std::vector<std::uint16_t> Vector of possible moves.
  */
 
-std::vector<std::uint16_t> MoveGeneration::generateKingMoves(const Position &position) {
+std::vector<std::uint16_t> MoveGen::generateKingMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
     std::uint64_t kingBitboard =
         position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKing] : position.m_bitboard[PieceType::blackKing];
     std::uint16_t kingPosition{static_cast<std::uint8_t>(std::countr_zero(kingBitboard))};
     std::uint64_t moves =
-        kingPosition > 9 ? (KING_MOVES_MASK >> (kingPosition - 9)) : (KING_MOVES_MASK << (9 - kingPosition));
+        (kingPosition > 9) ? (KING_MOVES_MASK << (kingPosition - 9)) : ((KING_MOVES_MASK >> (9 - kingPosition)));
+
+    if (kingPosition % 8 == 0)
+        moves &= NOT_H_FILE; // if king is on A file, prevent attacks from clipping to H file
+    if (kingPosition % 8 == 7)
+        moves &= NOT_A_FILE; // if king is on H file, prevent attacks from clipping to A file
+
     moves &=
         position.m_whiteToMove ? ~position.m_whiteBitboard : ~position.m_blackBitboard; // clearing friendly-fire moves
 
     while (moves) {
         std::uint16_t move{static_cast<std::uint8_t>(std::countr_zero(moves))};
+        moves ^= 0x1ULL << move;
+        std::cout << move << std::endl;
         move <<= 6;
         move |= kingBitboard;
-        generatedMoves.push_back(move);
 
-        moves ^= 0x1ULL << move;
+        generatedMoves.push_back(move);
     }
 
     return generatedMoves;
 };
+
+std::vector<std::uint16_t> MoveGen::generateAllMoves(const Position &position) {
+    std::vector<std::uint16_t> pawnMoves = generatePawnMoves(position);
+    std::vector<std::uint16_t> knightMoves = generateKnightMoves(position);
+    std::vector<std::uint16_t> bishopMoves = generateBishopMoves(position);
+    std::vector<std::uint16_t> rookMoves = generateRookMoves(position);
+    std::vector<std::uint16_t> queenMoves = generateQueenMoves(position);
+    std::vector<std::uint16_t> kingMoves = generateKingMoves(position);
+
+    std::vector<std::uint16_t> allMoves;
+    allMoves.reserve(pawnMoves.size() + knightMoves.size() + bishopMoves.size() + rookMoves.size() + queenMoves.size() +
+                     kingMoves.size());
+
+    allMoves.insert(allMoves.end(), pawnMoves.begin(), pawnMoves.end());
+    allMoves.insert(allMoves.end(), knightMoves.begin(), knightMoves.end());
+    allMoves.insert(allMoves.end(), bishopMoves.begin(), bishopMoves.end());
+    allMoves.insert(allMoves.end(), rookMoves.begin(), rookMoves.end());
+    allMoves.insert(allMoves.end(), queenMoves.begin(), queenMoves.end());
+    allMoves.insert(allMoves.end(), kingMoves.begin(), kingMoves.end());
+
+    return allMoves;
+}

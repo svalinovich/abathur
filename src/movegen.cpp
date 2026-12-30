@@ -1,24 +1,56 @@
 #include "movegen.h"
+#include "move.h"
 #include <iostream>
 
 namespace {
 // knight attacks mask around square 18 because it's the first square for all attacks
-constexpr std::uint64_t NOT_AB_FILE = 0xFCFCFCFCFCFCFCFCULL;
-constexpr std::uint64_t NOT_GH_FILE = 0x3F3F3F3F3F3F3F3FULL;
 constexpr std::uint64_t KNIGHT_ATTACKS = 0x0000000A1100110AULL;
+constexpr std::uint64_t NOT_AB_FILE = 0xFCFCFCFCFCFCFCFCULL; // all squares are ones except A and B files
+constexpr std::uint64_t NOT_GH_FILE = 0x3F3F3F3F3F3F3F3FULL; // all squares are ones except G and H files
 
 // king moves mask centered around square 9, castling not included
 constexpr std::uint64_t KING_MOVES_MASK = 0x0000000000070507ULL;
-constexpr std::uint64_t NOT_A_FILE = 0xFEFEFEFEFEFEFEFEULL;
-constexpr std::uint64_t NOT_H_FILE = 0x7F7F7F7F7F7F7F7FULL;
+constexpr std::uint64_t NOT_A_FILE = 0xFEFEFEFEFEFEFEFEULL; // all squares are ones except A
+constexpr std::uint64_t NOT_H_FILE = 0x7F7F7F7F7F7F7F7FULL; // all squares are ones except H
 } // namespace
 
-// std::vector<std::uint16_t> MoveGen::generatePawnMoves(const Position &position);
+std::vector<std::uint16_t> MoveGen::generatePawnMoves(const Position &position) {
+    std::vector<std::uint16_t> generatedMoves{};
+    std::uint64_t pawnBitboard =
+        position.m_whiteToMove ? position.m_bitboard[PieceType::whitePawn] : position.m_bitboard[PieceType::blackPawn];
+
+    while (pawnBitboard) {
+        std::uint16_t pawnPosition{static_cast<std::uint8_t>(std::countr_zero(pawnBitboard))};
+
+        // double step
+        if (((pawnPosition / 8) == 1 && position.m_whiteToMove) ||
+            ((pawnPosition / 8) == 6) && !position.m_whiteToMove) {
+            // if pawn is on the second or seventh rank
+            std::uint16_t move{position.m_whiteToMove ? (pawnPosition + 16) : (pawnPosition - 16)};
+            move <<= 6;
+            move |= pawnPosition;
+        }
+
+        if (((pawnPosition / 8) == 1 && !position.m_whiteToMove) ||
+            ((pawnPosition / 8) == 6) && position.m_whiteToMove) {
+            std::uint16_t move{position.m_whiteToMove ? (pawnPosition + 8) : (pawnPosition - 8)};
+            move <<= 6;
+            move |= pawnPosition;
+            move |= Move::Flags::Special::promotion << 12; // pack flags
+
+            // @todo implement promotion here.
+        }
+
+        // @todo implement moving forward by one square and capturing pieces.
+    }
+
+    return generatedMoves;
+};
 
 std::vector<std::uint16_t> MoveGen::generateKnightMoves(const Position &position) {
     std::vector<std::uint16_t> generatedMoves{};
-    std::uint64_t knightBitboard = {position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKnight]
-                                                           : position.m_bitboard[PieceType::blackKnight]};
+    std::uint64_t knightBitboard = position.m_whiteToMove ? position.m_bitboard[PieceType::whiteKnight]
+                                                          : position.m_bitboard[PieceType::blackKnight];
 
     while (knightBitboard) {
         std::uint16_t knightPosition{static_cast<std::uint8_t>(std::countr_zero(knightBitboard))};
